@@ -2,7 +2,7 @@ import { sanityClient } from "@/sanity";
 import { groq } from "next-sanity";
 import { Project } from "@/typings";
 const query = groq`
-    *[_type == "project"]{
+    *[_type == "project"] | order(coalesce(order, 999) asc){
       ...,
       technologies[]->
     }

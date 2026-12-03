@@ -31,6 +31,12 @@ export const project = defineType({
       of: [{ type: "reference", to: { type: "skill" } }],
     }),
     defineField({
+      name: "order",
+      title: "Order",
+      description: "Lower numbers show first",
+      type: "number",
+    }),
+    defineField({
       name: "linkToBuild",
       title: "LinkToBuild",
       type: "url",

@@ -6,6 +6,7 @@ import { SubmitHandler, useForm } from "react-hook-form";
 import { PageInfo } from "@/typings";
 
 type Inputs = {
+  company: string;
   name: string;
   email: string;
   subject: string;
@@ -16,21 +17,45 @@ type Props = {
 };
 
 function Contact({ pageInfo }: Props) {
-  const [submitted, setSubmitted] = useState(false);
+  const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
   const {
     register,
     handleSubmit,
+    reset,
     formState: { errors },
   } = useForm<Inputs>();
 
-  const onSubmit: SubmitHandler<Inputs> = (formData) => {
+  const openMailClient = (formData: Inputs) => {
     window.location.href = `mailto:${pageInfo.email}?subject=${encodeURIComponent(
       formData.subject
     )}&body=${encodeURIComponent(
       `Hi, my name is ${formData.name}.\n\n${formData.message}\n\n(${formData.email})`
     )}`;
-    setSubmitted(true);
-    setTimeout(() => setSubmitted(false), 4000);
+  };
+
+  const onSubmit: SubmitHandler<Inputs> = async (formData) => {
+    setStatus("sending");
+    try {
+      const res = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(formData),
+      });
+      if (res.ok) {
+        setStatus("sent");
+        reset();
+        return;
+      }
+      if (res.status === 503) {
+        // Email sending not configured on the server: fall back to the visitor's mail app.
+        openMailClient(formData);
+        setStatus("idle");
+        return;
+      }
+      setStatus("error");
+    } catch {
+      setStatus("error");
+    }
   };
 
   return (
@@ -40,8 +65,8 @@ function Contact({ pageInfo }: Props) {
       </h3>
       <div className="flex flex-col space-y-8 md:space-y-10 w-full max-w-2xl">
         <h4 className="text-4xl font-semibold text-center">
-          I have got just what you need.{" "}
-          <span className="underline decoration-[#F7AB0A]/50">Let&apos;s Talk.</span>
+          Tell me what you want to automate or build.{" "}
+          <span className="underline decoration-[#F7AB0A]/50">I&apos;ll reply within 24 hours.</span>
         </h4>
         <div className="space-y-6 md:space-y-10 my-5">
           <div className="flex items-center space-x-5 justify-center">
@@ -68,6 +93,14 @@ function Contact({ pageInfo }: Props) {
           onSubmit={handleSubmit(onSubmit)}
           className="flex flex-col space-y-2 w-full mx-auto"
         >
+          <input
+            {...register("company")}
+            type="text"
+            tabIndex={-1}
+            autoComplete="off"
+            aria-hidden="true"
+            className="hidden"
+          />
           <div className="flex flex-col sm:flex-row gap-2">
             <div className="flex flex-col flex-1">
               <input
@@ -106,7 +139,8 @@ function Contact({ pageInfo }: Props) {
           )}
           <textarea
             {...register("message", { required: "Message is required" })}
-            placeholder="Message"
+            placeholder="What do you need? A short description, rough timeline and budget help me reply with a useful estimate."
+            rows={5}
             className="contactInput"
           />
           {errors.message && (
@@ -114,10 +148,21 @@ function Contact({ pageInfo }: Props) {
           )}
           <button
             type="submit"
+            disabled={status === "sending"}
             className="bg-[#F7AB0A] py-5 px-10 rounded-md text-black font-bold text-lg disabled:opacity-60 transition-opacity"
           >
-            {submitted ? "Opening mail client..." : "Submit"}
+            {status === "sending" ? "Sending..." : "Send message"}
           </button>
+          {status === "sent" && (
+            <p className="text-[#F7AB0A] text-sm pt-2" role="status">
+              Thanks! Your message is on its way. I&apos;ll get back to you within 24 hours.
+            </p>
+          )}
+          {status === "error" && (
+            <p className="text-red-400 text-sm pt-2" role="alert">
+              Something went wrong. Please email me directly at {pageInfo.email}.
+            </p>
+          )}
         </form>
       </div>
     </div>

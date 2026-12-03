@@ -21,8 +21,7 @@ function Skills({ skills }: Props) {
         SKILLS
       </h3>
       <h4 className="uppercase tracking-[5px] text-gray-500 text-sm mb-8 md:mb-0 md:absolute md:top-36">
-        <span className="md:hidden">Current proficiency shown below</span>
-        <span className="hidden md:inline">Hover for current proficiency</span>
+        Tools I use in production
       </h4>
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
         {skills?.length > 0 ? skills.map((skill, i) => {

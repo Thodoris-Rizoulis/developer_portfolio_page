@@ -15,9 +15,9 @@ type Props = {
 function Hero({ pageInfo }: Props) {
   const [text] = useTypewriter({
     words: [
-      "Welcome!",
-      `The Name's ${pageInfo.name}.`,
-      "Guy Who Loves Coding.",
+      `Hi, I'm ${pageInfo.name.split(" ")[0]}.`,
+      "I Build AI Into Your Business.",
+      "I Automate the Busywork.",
       "Let's Build Your Idea!",
     ],
     loop: true,
@@ -45,26 +45,31 @@ function Hero({ pageInfo }: Props) {
             <Cursor cursorColor="#F7AB0A" />
           </h1>
 
-          <div className="pt-5 flex flex-col sm:flex-row items-center justify-center gap-2">
-            <div className="flex gap-2">
-              <Link href={"#about"}>
-                <button className="heroButton">About</button>
-              </Link>
-              <Link href={"#experience"}>
-                <button className="heroButton">Experience</button>
-              </Link>
-              <Link href={"#skills"}>
-                <button className="heroButton">Skills</button>
-              </Link>
-            </div>
-            <div className="flex gap-2">
-              <Link href={"#projects"}>
-                <button className="heroButton">Projects</button>
-              </Link>
-              <Link href={"#contact"}>
-                <button className="heroButton">Contact</button>
-              </Link>
-            </div>
+          <div className="pt-6 flex flex-col sm:flex-row items-center justify-center gap-3">
+            <Link href={"#contact"}>
+              <button className="ctaButton">Get a quote</button>
+            </Link>
+            <Link href={"#services"}>
+              <button className="ctaButtonOutline">See services</button>
+            </Link>
+          </div>
+
+          <div className="pt-5 flex flex-wrap items-center justify-center gap-2">
+            <Link href={"#projects"}>
+              <button className="heroButton">Projects</button>
+            </Link>
+            <Link href={"#about"}>
+              <button className="heroButton">About</button>
+            </Link>
+            <Link href={"#experience"}>
+              <button className="heroButton">Experience</button>
+            </Link>
+            <Link href={"#skills"}>
+              <button className="heroButton">Skills</button>
+            </Link>
+            <Link href={"#contact"}>
+              <button className="heroButton">Contact</button>
+            </Link>
           </div>
         </div>
       </div>

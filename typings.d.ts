@@ -52,6 +52,15 @@ export interface Project extends SanityBody {
   linkToBuild: string;
   summary: string;
   technologies: Technology[];
+  order?: number;
+}
+
+export interface Service extends SanityBody {
+  _type: "service";
+  title: string;
+  summary: string;
+  points?: string[];
+  order?: number;
 }
 
 export interface PageInfo extends SanityBody {
