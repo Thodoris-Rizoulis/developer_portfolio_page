@@ -17,9 +17,52 @@ function rateLimited(ip: string) {
 const clean = (v: unknown, max: number) =>
   typeof v === "string" ? v.trim().slice(0, max) : "";
 
-export async function POST(req: Request) {
+async function sendViaMailApi(subject: string, text: string) {
+  const { MAIL_API_TOKEN, MAIL_MAILBOX_ID, CONTACT_TO } = process.env;
+  const res = await fetch(
+    `https://api.mail.hostinger.com/api/v1/mailboxes/${MAIL_MAILBOX_ID}/send`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${MAIL_API_TOKEN}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        to: [CONTACT_TO || "teo@rizoulis.com"],
+        displayName: "rizoulis.com contact form",
+        subject,
+        text,
+      }),
+    }
+  );
+  if (!res.ok) {
+    throw new Error(`Mail API ${res.status}: ${(await res.text()).slice(0, 300)}`);
+  }
+}
+
+async function sendViaSmtp(subject: string, text: string, name: string, email: string) {
   const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, CONTACT_TO } = process.env;
-  if (!SMTP_HOST || !SMTP_USER || !SMTP_PASS) {
+  const port = Number(SMTP_PORT || 465);
+  const transporter = nodemailer.createTransport({
+    host: SMTP_HOST,
+    port,
+    secure: port === 465,
+    auth: { user: SMTP_USER, pass: SMTP_PASS },
+  });
+  await transporter.sendMail({
+    from: `"rizoulis.com" <${SMTP_USER}>`,
+    to: CONTACT_TO || SMTP_USER,
+    replyTo: `"${name.replace(/"/g, "")}" <${email}>`,
+    subject,
+    text,
+  });
+}
+
+export async function POST(req: Request) {
+  const env = process.env;
+  const useMailApi = Boolean(env.MAIL_API_TOKEN && env.MAIL_MAILBOX_ID);
+  const useSmtp = Boolean(env.SMTP_HOST && env.SMTP_USER && env.SMTP_PASS);
+  if (!useMailApi && !useSmtp) {
     return Response.json({ ok: false, error: "not_configured" }, { status: 503 });
   }
 
@@ -49,21 +92,23 @@ export async function POST(req: Request) {
     return Response.json({ ok: false, error: "invalid" }, { status: 400 });
   }
 
-  const transporter = nodemailer.createTransport({
-    host: SMTP_HOST,
-    port: Number(SMTP_PORT || 465),
-    secure: Number(SMTP_PORT || 465) === 465,
-    auth: { user: SMTP_USER, pass: SMTP_PASS },
-  });
+  const mailSubject = `[rizoulis.com] ${subject}`;
+  const mailText = `New message from the rizoulis.com contact form.
+
+Name: ${name}
+Email: ${email}
+Subject: ${subject}
+
+${message}
+
+(Reply to ${email})`;
 
   try {
-    await transporter.sendMail({
-      from: `"rizoulis.com" <${SMTP_USER}>`,
-      to: CONTACT_TO || SMTP_USER,
-      replyTo: `"${name.replace(/"/g, "")}" <${email}>`,
-      subject: `[rizoulis.com] ${subject}`,
-      text: `Name: ${name}\nEmail: ${email}\n\n${message}`,
-    });
+    if (useMailApi) {
+      await sendViaMailApi(mailSubject, mailText);
+    } else {
+      await sendViaSmtp(mailSubject, mailText, name, email);
+    }
   } catch (err) {
     console.error("contact form send failed", err);
     return Response.json({ ok: false, error: "send_failed" }, { status: 502 });
